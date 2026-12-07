@@ -1,0 +1,1420 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>马老师的晚安 · 星夜小灯</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      --bg-top: #0b1026;
+      --bg-mid: #161d3f;
+      --bg-bot: #1f2347;
+      --accent: #f6d38b;
+      --accent-soft: rgba(246, 211, 139, 0.22);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      width: 100%;
+      overflow-x: hidden;
+      font-family: "Inter", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif;
+      color: #f8fafc;
+      background-color: #0b1026;
+      transition: background 1.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .font-serif-sc {
+      font-family: "Songti SC", "STSong", "Noto Serif SC", "PingFang SC", Georgia, serif;
+    }
+
+    /* Dynamic sky background */
+    #sky-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-mid) 52%, var(--bg-bot) 100%);
+      transition: opacity 1.1s ease, background 1.1s ease;
+    }
+
+    /* Warm lamp overlay when light is ON */
+    #warm-room-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 50% 18%, rgba(255, 222, 155, 0.34) 0%, rgba(255, 190, 110, 0.14) 36%, rgba(28, 22, 34, 0.72) 82%),
+        linear-gradient(180deg, rgba(46, 33, 28, 0.65) 0%, rgba(22, 19, 32, 0.88) 100%);
+      opacity: 1;
+      transition: opacity 1.15s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    body.lights-off #warm-room-overlay {
+      opacity: 0;
+    }
+
+    #star-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      display: block;
+    }
+
+    /* Lamp cord hanging from top */
+    .lamp-assembly {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      user-select: none;
+      touch-action: none;
+    }
+
+    .lamp-shade-glow {
+      position: absolute;
+      top: 48px;
+      width: 240px;
+      height: 180px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 226, 158, 0.45) 0%, rgba(255, 200, 120, 0.1) 55%, transparent 75%);
+      filter: blur(12px);
+      transition: opacity 0.9s ease, transform 0.9s ease;
+      pointer-events: none;
+    }
+
+    body.lights-off .lamp-shade-glow {
+      opacity: 0;
+      transform: scale(0.6);
+    }
+
+    .cord-group {
+      cursor: grab;
+      transform-origin: top center;
+      transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .cord-group:active {
+      cursor: grabbing;
+    }
+
+    .cord-group.swinging {
+      animation: gentleSwing 4.6s ease-in-out infinite;
+    }
+
+    @keyframes gentleSwing {
+      0%, 100% { transform: rotate(-2.2deg); }
+      50% { transform: rotate(2.2deg); }
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-7px); }
+    }
+
+    .float-slow {
+      animation: floatSlow 5.5s ease-in-out infinite;
+    }
+
+    @keyframes pulseHalo {
+      0%, 100% { opacity: 0.55; transform: scale(1); }
+      50% { opacity: 0.9; transform: scale(1.06); }
+    }
+
+    .moon-halo {
+      animation: pulseHalo 4.8s ease-in-out infinite;
+    }
+
+    /* Frosted glass goodnight card */
+    .glass-card {
+      background: rgba(16, 22, 48, 0.54);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 24px 60px -15px rgba(4, 7, 22, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+
+    .warm-card {
+      background: rgba(38, 29, 34, 0.62);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 222, 168, 0.2);
+      box-shadow: 0 20px 50px -15px rgba(10, 6, 8, 0.6);
+    }
+
+    .fade-slide-in {
+      animation: fadeSlideIn 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(20px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-18px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.35s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 60;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.16); border-radius: 999px; }
+  </style>
+</head>
+<body class="antialiased selection:bg-amber-200/30 selection:text-amber-100">
+
+  <!-- Optional local MP3: upload wanan.mp3 next to index.html in GitHub to play real audio (bypasses iPhone silent switch) -->
+  <audio id="bgm-audio" preload="auto" loop playsinline></audio>
+
+  <!-- Sky Backdrop & Canvas -->
+  <div id="sky-backdrop"></div>
+  <canvas id="star-canvas"></canvas>
+  <div id="warm-room-overlay"></div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="px-4 py-2 rounded-full bg-slate-900/90 border border-amber-200/30 text-amber-100 text-xs sm:text-sm shadow-xl backdrop-blur-md flex items-center gap-2">
+    <span id="toast-text">已复制晚安回复</span>
+  </div>
+
+  <!-- Top Utility Bar -->
+  <header class="relative z-20 w-full max-w-2xl mx-auto px-4 pt-4 pb-1 flex items-center justify-between">
+    <div class="flex items-center gap-2 text-xs text-slate-200/80 bg-white/5 border border-white/10 px-3 py-1.5 rounded-full backdrop-blur-md">
+      <span class="w-2 h-2 rounded-full bg-amber-300 shadow-[0_0_8px_#fcd34d]"></span>
+      <span id="top-date-badge">2026.12.07 · 第 1 夜</span>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <button id="btn-sound" type="button" aria-label="切换助眠音效"
+        class="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full bg-white/5 hover:bg-white/15 border border-white/10 text-slate-200 transition cursor-pointer backdrop-blur-md">
+        <i data-lucide="volume-x" id="sound-icon" class="w-3.5 h-3.5 text-amber-200"></i>
+        <span id="sound-label">音乐关</span>
+      </button>
+      <button id="btn-light-toggle" type="button" aria-label="开关小灯"
+        class="hidden items-center gap-1.5 text-xs px-3 py-1.5 rounded-full bg-white/5 hover:bg-white/15 border border-white/10 text-amber-200 transition cursor-pointer backdrop-blur-md">
+        <i data-lucide="sun" class="w-3.5 h-3.5"></i>
+        <span>重新开灯</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="relative z-10 w-full max-w-lg mx-auto px-4 pb-24 flex flex-col items-center">
+
+    <!-- STATE 1: Warm Bedside Lamp (Before Pulling the Cord) -->
+    <section id="stage-lamp" class="w-full flex flex-col items-center pt-1 transition-all duration-700">
+      <div class="lamp-assembly w-full">
+        <div class="lamp-shade-glow"></div>
+
+        <!-- Lamp SVG -->
+        <svg viewBox="0 0 220 120" class="w-48 h-28 overflow-visible" aria-hidden="true">
+          <line x1="110" y1="0" x2="110" y2="38" stroke="#d4b483" stroke-width="2.5" />
+          <path d="M72 82 L88 40 L132 40 L148 82 Z" fill="url(#shadeGrad)" stroke="#f6d899" stroke-width="1.5" />
+          <ellipse cx="110" cy="82" rx="38" ry="8" fill="#ffe7ad" opacity="0.92" />
+          <circle cx="110" cy="84" r="9" fill="#fff7d6" />
+          <defs>
+            <linearGradient id="shadeGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#4b3a33" />
+              <stop offset="100%" stop-color="#2c2123" />
+            </linearGradient>
+          </defs>
+        </svg>
+
+        <!-- Interactive Pull Cord -->
+        <div id="pull-cord" class="cord-group swinging -mt-5 flex flex-col items-center group" role="button" tabindex="0" aria-label="拉下灯绳关灯查看今晚的晚安">
+          <div id="cord-line" class="w-[2px] h-20 bg-gradient-to-b from-amber-200/90 to-amber-300/70 transition-all duration-150"></div>
+          <div class="w-8 h-8 rounded-full bg-gradient-to-br from-amber-200 to-amber-400 shadow-[0_0_20px_rgba(251,191,36,0.65)] flex items-center justify-center border border-white/60 group-hover:scale-110 transition-transform">
+            <i data-lucide="moon" class="w-4 h-4 text-slate-900"></i>
+          </div>
+          <span class="mt-2.5 text-xs tracking-widest text-amber-200/90 bg-amber-950/50 px-3 py-1 rounded-full border border-amber-200/25">
+            下拉或轻点灯绳 · 关灯睡觉
+          </span>
+        </div>
+      </div>
+
+      <!-- Warm Pre-Sleep Greeting Card -->
+      <div class="warm-card w-full mt-7 rounded-3xl p-6 text-center">
+        <p class="text-xs uppercase tracking-[0.22em] text-amber-200/75 mb-2" id="lamp-date-sub">MONDAY · 晚安小台灯</p>
+        <h1 class="font-serif-sc text-2xl sm:text-3xl text-amber-50 font-medium tracking-wide mb-3">
+          马老师，准备休息了吗？
+        </h1>
+        <p id="lamp-intro-text" class="text-sm text-amber-100/80 leading-relaxed mb-5">
+          把桌上的东西收拾一下，手机调成静音。拉一下上面的小灯绳，把今天的晚安签拆开看看吧。
+        </p>
+        <button id="btn-pull-fallback" type="button"
+          class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-amber-300/90 hover:bg-amber-200 text-slate-950 font-medium text-sm shadow-lg shadow-amber-900/30 transition active:scale-95 cursor-pointer">
+          <i data-lucide="sparkles" class="w-4 h-4"></i>
+          <span>关灯，拆开今晚的晚安</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- STATE 2: Starlight Goodnight Capsule (After Lights Off) -->
+    <section id="stage-night" class="hidden w-full flex-col items-center pt-3">
+
+      <!-- Floating Moon & Daily Badge -->
+      <div class="relative flex flex-col items-center mb-5 float-slow">
+        <div class="moon-halo absolute w-28 h-28 rounded-full bg-amber-200/20 blur-xl"></div>
+        <div id="moon-visual" class="relative w-20 h-20 flex items-center justify-center">
+          <!-- Rendered dynamically per day -->
+        </div>
+        <span id="night-theme-pill" class="mt-2 text-[11px] tracking-[0.18em] text-amber-200/90 bg-white/10 border border-amber-200/20 px-3 py-0.5 rounded-full">
+          今日限定 · 星河入梦
+        </span>
+      </div>
+
+      <!-- Main Goodnight Card -->
+      <article class="glass-card w-full rounded-3xl p-6 sm:p-7 fade-slide-in">
+        <div class="flex items-center justify-between text-xs text-slate-300/80 mb-4 pb-3 border-b border-white/10">
+          <span id="card-issue-label" class="font-medium text-amber-200/90">To 马老师 · No.001</span>
+          <span id="card-full-date">2026年12月7日 · 星期一</span>
+        </div>
+
+        <h2 id="card-title" class="font-serif-sc text-2xl sm:text-[26px] text-white leading-snug mb-4 tracking-wide">
+          把今天的疲惫，折成一颗星星
+        </h2>
+
+        <div id="card-message" class="text-[15px] text-slate-200/90 leading-8 space-y-2.5 mb-5">
+          <!-- Populated per day -->
+        </div>
+
+        <!-- Subtle P.S. Box -->
+        <div class="rounded-2xl bg-white/[0.05] border border-white/10 px-4 py-3 mb-6 flex items-start gap-2.5">
+          <i data-lucide="sparkle" class="w-4 h-4 text-amber-300 shrink-0 mt-0.5"></i>
+          <p id="card-ps" class="text-xs sm:text-[13px] text-amber-100/85 leading-relaxed">
+            今晚的小提示：点击背景里的夜空，可以点亮一颗属于你的流星。
+          </p>
+        </div>
+
+        <!-- Interactive Mini-Ritual: Send a Wish / Tiredness into the Night Sky -->
+        <div class="border-t border-white/10 pt-5 mb-6">
+          <div class="flex items-center justify-between mb-2.5">
+            <label for="wish-input" class="text-xs font-medium text-slate-200/90 flex items-center gap-1.5">
+              <i data-lucide="send" class="w-3.5 h-3.5 text-amber-300"></i>
+              <span id="ritual-prompt-label">把今晚的小心愿或小疲惫，放进星空里</span>
+            </label>
+            <span id="wish-counter" class="text-[11px] text-amber-200/75">已点亮 0 颗心愿星</span>
+          </div>
+
+          <!-- Quick Chips -->
+          <div id="wish-chips" class="flex flex-wrap gap-1.5 mb-3">
+            <!-- Populated per day -->
+          </div>
+
+          <form id="wish-form" class="flex gap-2">
+            <input id="wish-input" type="text" maxlength="24" placeholder="写一句睡前小愿望，比如：明天不困…"
+              class="flex-1 min-w-0 rounded-xl bg-slate-950/55 border border-white/15 px-3.5 py-2 text-xs sm:text-sm text-white placeholder:text-slate-400 focus:outline-none focus:border-amber-300/60 transition" />
+            <button type="submit"
+              class="shrink-0 px-4 py-2 rounded-xl bg-amber-300/90 hover:bg-amber-200 text-slate-950 font-medium text-xs sm:text-sm transition active:scale-95 cursor-pointer">
+              放飞
+            </button>
+          </form>
+        </div>
+
+        <!-- Action Footer: Accept Goodnight -->
+        <div id="accept-area" class="flex flex-col items-center gap-3">
+          <button id="btn-accept" type="button"
+            class="w-full py-3 rounded-2xl bg-gradient-to-r from-amber-300 via-amber-200 to-yellow-200 hover:brightness-105 text-slate-950 font-semibold text-sm shadow-lg shadow-amber-500/20 transition active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer">
+            <i data-lucide="moon-star" class="w-4 h-4"></i>
+            <span>收下今晚的晚安</span>
+          </button>
+        </div>
+
+        <!-- Post-Accept State -->
+        <div id="accepted-area" class="hidden flex-col items-center text-center gap-3 pt-1">
+          <div class="w-full rounded-2xl bg-amber-300/10 border border-amber-200/25 px-4 py-3">
+            <p id="accepted-reply-text" class="text-sm text-amber-100 font-medium">
+              晚安签收成功 🌙 盖好被子，明天见。
+            </p>
+          </div>
+          <button id="btn-copy-reply" type="button"
+            class="inline-flex items-center gap-1.5 text-xs text-amber-100 hover:text-white px-4 py-2 rounded-full bg-amber-300/15 hover:bg-amber-300/25 border border-amber-200/30 transition cursor-pointer">
+            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+            <span>复制晚安和心愿，发回微信</span>
+          </button>
+        </div>
+      </article>
+
+      <p class="mt-4 text-[11px] text-slate-300/55 text-center">
+        轻点夜空任意位置，可以召唤流星 ✨
+      </p>
+    </section>
+  </main>
+
+  <!-- Discreet Preview Switcher (For testing daily rotation; hidden when ?mode=send) -->
+  <footer id="preview-bar" class="fixed bottom-3 left-1/2 -translate-x-1/2 z-30 w-[calc(100%-1.5rem)] max-w-lg">
+    <div class="rounded-2xl bg-slate-950/75 backdrop-blur-md border border-white/12 px-3 py-2 flex flex-wrap items-center justify-between gap-2 shadow-2xl">
+      <div class="flex items-center gap-1.5 overflow-x-auto">
+        <span class="text-[11px] text-slate-400 shrink-0 mr-1">每日样式预览:</span>
+        <button data-day-offset="0" type="button" class="day-btn px-2.5 py-1 rounded-lg text-[11px] font-medium transition cursor-pointer">今天</button>
+        <button data-day-offset="1" type="button" class="day-btn px-2.5 py-1 rounded-lg text-[11px] font-medium transition cursor-pointer">明天</button>
+        <button data-day-offset="2" type="button" class="day-btn px-2.5 py-1 rounded-lg text-[11px] font-medium transition cursor-pointer">后天</button>
+        <button data-day-offset="3" type="button" class="day-btn px-2.5 py-1 rounded-lg text-[11px] font-medium transition cursor-pointer">第4天</button>
+        <button id="btn-random-day" type="button" class="px-2.5 py-1 rounded-lg text-[11px] text-amber-200/90 bg-white/5 hover:bg-white/15 transition cursor-pointer">换一天</button>
+      </div>
+      <button id="btn-hide-preview" type="button" title="切换到发送给她的纯净模式"
+        class="text-[11px] text-slate-400 hover:text-white px-2 py-1 rounded-lg hover:bg-white/10 transition cursor-pointer shrink-0">
+        纯净模式
+      </button>
+    </div>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. Daily Goodnight Themes (Automatically rotates by calendar date!)
+    // =========================================================================
+    // 可选：以后部署上线后，填入你的推送接口（如 Bark / Server酱 / Formspree 的 https 地址），她点放飞时就会自动发到你手机
+    const WISH_WEBHOOK_URL = "";
+
+    const DAILY_THEMES = [
+      {
+        themeTag: "第 1 夜 · 星河入梦",
+        lampIntro: "马老师早点休息呀，拉一下上面的小灯绳，关灯看今晚的晚安签。",
+        title: "马老师，今天也辛苦啦",
+        paragraphs: ["白天的事就先放到明天吧，现在好好盖上被子、睡个好觉最重要。"],
+        ps: "小彩蛋：轻点夜空，可以点亮一颗流星。",
+        ritualPrompt: "留一句今晚的小心愿（复制回复可一起发给他）",
+        chips: ["明天精神满满", "做个甜甜的梦", "早睡打卡"],
+        acceptedReply: "马老师晚安 🌙 盖好被子，明天见。",
+        copyText: "晚安签收啦 🌙 你也早点休息",
+        colors: { top: "#090e24", mid: "#151d42", bot: "#22244c", star: "#fde68a" },
+        moonType: "crescent",
+        notes: [523.25, 659.25, 783.99, 1046.5, 783.99, 659.25]
+      },
+      {
+        themeTag: "第 2 夜 · 晚风邮局",
+        lampIntro: "晚风邮局给马老师送来一封小信件，拉下灯绳就能拆开。",
+        title: "今晚月色不错，适合早点睡",
+        paragraphs: ["手机电量可以慢慢充，马老师的电量也要靠好好睡觉补满哦。"],
+        ps: "今日宜：放下手机、一觉睡到自然醒。",
+        ritualPrompt: "给今晚的梦点个主题吧",
+        chips: ["吃到好吃的", "一觉睡到亮", "好运加倍"],
+        acceptedReply: "晚风邮局已盖章 💌 马老师好梦。",
+        copyText: "晚安收到啦 💌 早点睡哦",
+        colors: { top: "#0c1428", mid: "#172a45", bot: "#263b5e", star: "#bae6fd" },
+        moonType: "half",
+        notes: [440.0, 523.25, 659.25, 880.0, 659.25, 523.25]
+      },
+      {
+        themeTag: "第 3 夜 · 银河补给站",
+        lampIntro: "今日份电量消耗差不多啦，拉下灯绳进入夜间充电模式吧。",
+        title: "世界打烊了，安心休息吧",
+        paragraphs: ["别熬夜啦，有什么好玩的事，我们留到明天精神满满的时候再聊。"],
+        ps: "温馨提示：熬夜会让明早的被窝引力翻倍。",
+        ritualPrompt: "放飞今晚的小心愿",
+        chips: ["不熬夜打卡", "明天有好事", "睡个饱觉"],
+        acceptedReply: "夜间充电已启动 🔋 马老师晚安。",
+        copyText: "已进入充电模式 🔋 晚安呀",
+        colors: { top: "#130f26", mid: "#251c45", bot: "#38285c", star: "#f5d0fe" },
+        moonType: "full",
+        notes: [392.0, 493.88, 587.33, 783.99, 587.33, 493.88]
+      },
+      {
+        themeTag: "第 4 夜 · 云朵枕头铺",
+        lampIntro: "云朵枕头铺今晚营业中，拉一下灯绳领取松软的晚安云朵。",
+        title: "愿今晚的梦，像云朵一样轻",
+        paragraphs: ["今天的小疲惫交给晚风吹走就好，祝马老师闭眼就有安稳好梦。"],
+        ps: "多点几下夜空，会有专属的小流星雨。",
+        ritualPrompt: "挂一个明天的小期待",
+        chips: ["喝到好喝的", "天气晴朗", "顺顺利利"],
+        acceptedReply: "云朵枕头已送达 ☁️ 马老师晚安。",
+        copyText: "云朵枕头很软 ☁️ 晚安，你也早点睡",
+        colors: { top: "#081726", mid: "#102d42", bot: "#1b4353", star: "#a7f3d0" },
+        moonType: "crescent",
+        notes: [349.23, 440.0, 523.25, 698.46, 523.25, 440.0]
+      },
+      {
+        themeTag: "第 5 夜 · 萤火虫森林",
+        lampIntro: "萤火虫提着小灯笼出来啦，拉下灯绳看看今晚的晚安。",
+        title: "慢慢来，明天也会很顺利",
+        paragraphs: ["平平安安、开开心心度过今天就已经很棒啦，马老师早点睡吧。"],
+        ps: "右上角可以打开轻柔的睡前八音盒。",
+        ritualPrompt: "点亮一只今晚的萤火虫",
+        chips: ["烦恼清零", "睡个好觉", "明天见"],
+        acceptedReply: "萤火虫已就位 ✨ 马老师晚安好梦。",
+        copyText: "萤火虫很好看 ✨ 晚安啦",
+        colors: { top: "#09191f", mid: "#133036", bot: "#1d4547", star: "#fef08a" },
+        moonType: "half",
+        notes: [293.66, 369.99, 440.0, 587.33, 440.0, 369.99]
+      },
+      {
+        themeTag: "第 6 夜 · 月亮便利店",
+        lampIntro: "月亮便利店今晚给马老师留了一杯热牛奶，拉下灯绳来取吧。",
+        title: "把手机放下，把好梦领走",
+        paragraphs: ["再刷五分钟就会变成半小时啦，今晚乖乖早睡，明早奖励自己一个好心情。"],
+        ps: "今日推荐：闭上眼睛数三颗星星就睡着。",
+        ritualPrompt: "在月亮便利店许个小愿",
+        chips: ["不刷手机了", "秒睡成功", "明天开心"],
+        acceptedReply: "热牛奶已签收 🥛 马老师晚安。",
+        copyText: "月亮便利店打烊啦 🥛 晚安！",
+        colors: { top: "#11132b", mid: "#1e224a", bot: "#2f2f5c", star: "#fed7aa" },
+        moonType: "full",
+        notes: [493.88, 587.33, 739.99, 987.77, 739.99, 587.33]
+      },
+      {
+        themeTag: "第 7 夜 · 极光观测站",
+        lampIntro: "今晚观测站捕捉到一点温柔星光，拉下灯绳分马老师一半。",
+        title: "辛苦一周啦，好好犒劳自己",
+        paragraphs: ["不管这几天忙不忙，到了夜里都值得一个不用设防的安稳睡眠。"],
+        ps: "轻点屏幕空白处，星光会跟着泛起涟漪。",
+        ritualPrompt: "把下周的小期待放进星空",
+        chips: ["轻松一点", "好梦连连", "元气满满"],
+        acceptedReply: "星光已送达 🌌 马老师晚安。",
+        copyText: "收到今晚的星光啦 🌌 晚安呀",
+        colors: { top: "#071821", mid: "#0e2f3d", bot: "#184654", star: "#99f6e4" },
+        moonType: "crescent",
+        notes: [329.63, 415.30, 493.88, 659.25, 493.88, 415.30]
+      },
+      {
+        themeTag: "第 8 夜 · 纸飞机机场",
+        lampIntro: "今晚有一架写着晚安的纸飞机准备起飞，拉下灯绳放行吧。",
+        title: "明天见，先去梦里逛一圈",
+        paragraphs: ["把今天没想明白的小事都折成纸飞机丢出去，睡醒说不定就迎刃而解了。"],
+        ps: "今日小贴士：被子盖好，别着凉啦。",
+        ritualPrompt: "在纸飞机上写一句睡前的话",
+        chips: ["烦恼飞走", "一觉到天亮", "明天顺心"],
+        acceptedReply: "纸飞机已起飞 ✈️ 马老师好梦。",
+        copyText: "纸飞机收到啦 ✈️ 晚安，早点睡",
+        colors: { top: "#0e152e", mid: "#1a2852", bot: "#28396b", star: "#fde68a" },
+        moonType: "half",
+        notes: [523.25, 587.33, 783.99, 1046.5, 783.99, 587.33]
+      },
+      {
+        themeTag: "第 9 夜 · 晚安放映厅",
+        lampIntro: "晚安放映厅马上熄灯开场，请马老师找个舒服的姿势躺好。",
+        title: "今晚放映：《好梦无广告版》",
+        paragraphs: ["片长八小时，主演是睡得香香的马老师，祝观影愉快、中途不醒。"],
+        ps: "温馨提示：本场放映禁止熬夜、禁止胡思乱想。",
+        ritualPrompt: "给今晚的梦境选个片尾彩蛋",
+        chips: ["睡到自然醒", "梦到小猫", "心情超好"],
+        acceptedReply: "检票成功 🎬 马老师晚安。",
+        copyText: "准备看《好梦》啦 🎬 晚安~",
+        colors: { top: "#161126", mid: "#281d40", bot: "#3c2a59", star: "#fbcfe8" },
+        moonType: "full",
+        notes: [440.0, 554.37, 659.25, 880.0, 659.25, 554.37]
+      },
+      {
+        themeTag: "第 10 夜 · 暖茶小馆",
+        lampIntro: "夜里有点凉，暖茶小馆已经收好桌椅，拉下灯绳准备休息吧。",
+        title: "愿这一夜安安静静，暖暖和和",
+        paragraphs: ["不用急着赶明天的路，今晚先在暖烘烘的被窝里把自己照顾好。"],
+        ps: "如果还没困，可以打开右上角的八音盒听一会儿。",
+        ritualPrompt: "放飞一个暖呼呼的小愿望",
+        chips: ["暖暖入睡", "明天不冷", "一切顺利"],
+        acceptedReply: "暖意已送达 🍵 马老师晚安。",
+        copyText: "盖好被子啦 🍵 晚安，你也早点休息",
+        colors: { top: "#17141f", mid: "#292233", bot: "#3d3045", star: "#fde68a" },
+        moonType: "crescent",
+        notes: [392.0, 440.0, 587.33, 783.99, 587.33, 440.0]
+      },
+      {
+        themeTag: "第 11 夜 · 星星收集罐",
+        lampIntro: "今晚的星星收集罐还差最后一点光，拉下灯绳就能装满啦。",
+        title: "今天的小确幸，都替你存好啦",
+        paragraphs: ["开心的瞬间攒进罐子里，累的时候就翻出来看一眼，马老师今晚早点睡。"],
+        ps: "多点两下夜空，流星会帮你把愿望带走。",
+        ritualPrompt: "往星星罐里放一颗今晚的心愿",
+        chips: ["攒满好运", "做个甜梦", "早睡成功"],
+        acceptedReply: "星星罐已封口 ✨ 马老师晚安。",
+        copyText: "星星罐收好啦 ✨ 晚安呀",
+        colors: { top: "#0a1229", mid: "#15234a", bot: "#203363", star: "#fef08a" },
+        moonType: "half",
+        notes: [349.23, 440.0, 587.33, 698.46, 587.33, 440.0]
+      },
+      {
+        themeTag: "第 12 夜 · 潮汐听海台",
+        lampIntro: "今晚的晚风像海浪一样轻，拉下灯绳听一段安静的夜色吧。",
+        title: "深呼吸一下，准备进入好梦",
+        paragraphs: ["把肩膀放松，眉头松开，什么都别想，剩下的时间全部交给好梦。"],
+        ps: "今日宜：早睡、少思虑、多开心。",
+        ritualPrompt: "把一个小心愿放进晚风里",
+        chips: ["放松入睡", "明天见", "心情像晴天"],
+        acceptedReply: "潮汐已平静 🌊 马老师晚安。",
+        copyText: "准备睡啦 🌊 晚安，明早见",
+        colors: { top: "#071626", mid: "#0f2b45", bot: "#184161", star: "#bae6fd" },
+        moonType: "full",
+        notes: [293.66, 392.0, 440.0, 587.33, 440.0, 392.0]
+      },
+      {
+        themeTag: "第 13 夜 · 森林小木屋",
+        lampIntro: "森林小木屋的壁炉快熄了，拉下灯绳，准备安心入睡吧。",
+        title: "外面起风了，被窝里最安全",
+        paragraphs: ["愿马老师今晚睡得沉沉的，醒来的时候阳光正好、精神满满。"],
+        ps: "小彩蛋：写完心愿点复制，可以把晚安和心愿一起发回来。",
+        ritualPrompt: "在木屋窗前许个小愿",
+        chips: ["一夜好眠", "明早不赖床", "好运常在"],
+        acceptedReply: "小木屋已关灯 🏡 马老师晚安。",
+        copyText: "小木屋关灯啦 🏡 晚安哦",
+        colors: { top: "#0d171c", mid: "#182c33", bot: "#244047", star: "#fde68a" },
+        moonType: "crescent",
+        notes: [329.63, 392.0, 493.88, 659.25, 493.88, 392.0]
+      },
+      {
+        themeTag: "第 14 夜 · 银河慢车",
+        lampIntro: "开往好梦站的银河慢车即将发车，请马老师拉下灯绳上车。",
+        title: "这一站终点：甜甜的梦乡",
+        paragraphs: ["列车行驶平稳，预计明早七八点准时到达元气满满站，祝旅途愉快。"],
+        ps: "车厢内已调至静音模式，请安心休息。",
+        ritualPrompt: "在车票背面写一句小愿望",
+        chips: ["准时好梦", "明天有惊喜", "平安喜乐"],
+        acceptedReply: "银河慢车已发车 🚂 马老师晚安。",
+        copyText: "上车去梦乡啦 🚂 晚安！",
+        colors: { top: "#0e1026", mid: "#1c1f45", bot: "#2d2f63", star: "#e9d5ff" },
+        moonType: "half",
+        notes: [440.0, 493.88, 659.25, 880.0, 659.25, 493.88]
+      },
+      {
+        themeTag: "第 15 夜 · 满月许愿池",
+        lampIntro: "今晚是第十五夜的特别满月，拉下灯绳，收下这份满满的晚安。",
+        title: "第十五句晚安，依然希望你开心",
+        paragraphs: ["日子一天天过去，不变的是每天睡前都想祝马老师晚安、祝你天天开心。"],
+        ps: "今天点夜空召唤的流星，据说格外灵验。",
+        ritualPrompt: "在满月下放飞今晚的心愿",
+        chips: ["天天开心", "一直顺顺利利", "晚安好梦"],
+        acceptedReply: "满月晚安已签收 🌕 马老师好梦，明天见。",
+        copyText: "第十五夜的晚安收到啦 🌕 晚安，你也早点睡~",
+        colors: { top: "#0c1026", mid: "#1b2147", bot: "#2e2d5e", star: "#fde68a" },
+        moonType: "full",
+        notes: [523.25, 659.25, 783.99, 987.77, 783.99, 659.25]
+      }
+    ];
+
+    // =========================================================================
+    // 2. App State
+    // =========================================================================
+    const BASE_DATE = new Date(); // Uses user's local calendar date
+    const EPOCH_START = new Date(2026, 11, 7); // Reference Day 1 (2026-12-07)
+
+    const state = {
+      dayOffset: 0,
+      lightsOff: false,
+      accepted: false,
+      soundOn: true,
+      wishesLaunched: 0,
+      wishes: [],
+      previewVisible: true
+    };
+
+    // Check URL params for clean send mode (?mode=send or ?clean=1)
+    try {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("mode") === "send" || params.get("clean") === "1") {
+        state.previewVisible = false;
+      }
+    } catch (e) {}
+
+    function getTargetDate() {
+      const d = new Date(BASE_DATE.getFullYear(), BASE_DATE.getMonth(), BASE_DATE.getDate());
+      d.setDate(d.getDate() + state.dayOffset);
+      return d;
+    }
+
+    function getDayNumber(date) {
+      const diffMs = date.getTime() - EPOCH_START.getTime();
+      const diffDays = Math.floor(diffMs / 86400000);
+      return diffDays >= 0 ? diffDays + 1 : Math.abs(diffDays) + 1;
+    }
+
+    function getThemeForDate(date) {
+      const dayNum = getDayNumber(date);
+      const idx = Math.abs(dayNum - 1) % DAILY_THEMES.length;
+      return DAILY_THEMES[idx];
+    }
+
+    function formatDateStrings(date) {
+      const y = date.getFullYear();
+      const m = date.getMonth() + 1;
+      const d = date.getDate();
+      const weekdaysCN = ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"];
+      const weekdaysEN = ["SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"];
+      const pad = (n) => String(n).padStart(2, "0");
+      return {
+        dot: `${y}.${pad(m)}.${pad(d)}`,
+        full: `${y}年${m}月${d}日 · ${weekdaysCN[date.getDay()]}`,
+        enDay: weekdaysEN[date.getDay()]
+      };
+    }
+
+    // =========================================================================
+    // 3. Web Audio API Gentle Music Box & Click Sound
+    // =========================================================================
+    let audioCtx = null;
+    let musicInterval = null;
+    let noteIndex = 0;
+
+    function ensureAudioCtx() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) {
+          audioCtx = new AudioContextClass();
+        }
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function playLampClick() {
+      const ctx = ensureAudioCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(620, now);
+      osc.frequency.exponentialRampToValueAtTime(140, now + 0.055);
+      gain.gain.setValueAtTime(0.14, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.07);
+    }
+
+    const bgmAudio = document.getElementById("bgm-audio");
+    let usingRealAudio = false;
+    let audioStarted = false;
+    let bgmLoadError = false;
+    // 部署到 GitHub Pages 后，把《晚安》片段命名为 wanan.mp3 传到同一目录即可自动播放
+    const CUSTOM_BGM_FILE = "wanan.mp3";
+    if (bgmAudio && window.location.protocol.startsWith("http")) {
+      bgmAudio.src = CUSTOM_BGM_FILE;
+      bgmAudio.addEventListener("error", () => {
+        bgmLoadError = true;
+      });
+    }
+
+    // Gentle warm electric-piano tone (fallback when wanan.mp3 is not uploaded yet)
+    function playChime(freq, volume = 0.11, duration = 2.6) {
+      const ctx = ensureAudioCtx();
+      if (!ctx) return;
+      const trigger = () => {
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const pad = ctx.createOscillator();
+        const filter = ctx.createBiquadFilter();
+        const gain = ctx.createGain();
+
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, now);
+        pad.type = "sine";
+        pad.frequency.setValueAtTime(freq * 0.5, now);
+
+        filter.type = "lowpass";
+        filter.frequency.setValueAtTime(1100, now);
+
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(volume, now + 0.08);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+        const padGain = ctx.createGain();
+        padGain.gain.value = 0.25;
+
+        osc.connect(filter);
+        pad.connect(padGain);
+        padGain.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+
+        osc.start(now);
+        pad.start(now);
+        osc.stop(now + duration + 0.06);
+        pad.stop(now + duration + 0.06);
+      };
+      if (ctx.state === "suspended") {
+        ctx.resume().then(trigger).catch(() => {});
+      } else {
+        trigger();
+      }
+    }
+
+    function startFallbackPiano() {
+      stopFallbackPiano();
+      const theme = getThemeForDate(getTargetDate());
+      noteIndex = 0;
+      playChime(theme.notes[0] * 0.75, 0.11, 2.8);
+      noteIndex = 1;
+      musicInterval = setInterval(() => {
+        if (!state.soundOn || usingRealAudio) return;
+        const t = getThemeForDate(getTargetDate());
+        const freq = t.notes[noteIndex % t.notes.length] * 0.75;
+        playChime(freq, 0.1, 2.8);
+        noteIndex++;
+      }, 1350);
+    }
+
+    function stopFallbackPiano() {
+      if (musicInterval) {
+        clearInterval(musicInterval);
+        musicInterval = null;
+      }
+    }
+
+    function startMusicBox(fromUserGesture = false) {
+      if (!state.soundOn) return;
+      stopFallbackPiano();
+      if (bgmAudio && bgmAudio.src && !bgmLoadError) {
+        bgmAudio.volume = 0.85;
+        const p = bgmAudio.play();
+        if (p && typeof p.then === "function") {
+          p.then(() => {
+            usingRealAudio = true;
+            audioStarted = true;
+          }).catch(() => {
+            // Do NOT fall back to synthesized piano when autoplay is merely waiting for a click/touchend gesture
+            usingRealAudio = false;
+            if (bgmLoadError && fromUserGesture && state.soundOn) {
+              audioStarted = true;
+              startFallbackPiano();
+            }
+          });
+          return;
+        }
+      }
+      usingRealAudio = false;
+      if (fromUserGesture) {
+        audioStarted = true;
+        startFallbackPiano();
+      }
+    }
+
+    function stopMusicBox() {
+      stopFallbackPiano();
+      if (bgmAudio && !bgmAudio.paused) {
+        bgmAudio.pause();
+      }
+      usingRealAudio = false;
+      audioStarted = false;
+    }
+
+    function unlockDefaultAudio() {
+      if (!state.soundOn) return;
+      if (bgmAudio && bgmAudio.src && !bgmAudio.paused) {
+        audioStarted = true;
+        return;
+      }
+      ensureAudioCtx();
+      startMusicBox(true);
+    }
+
+    // Auto-play immediately inside WeChat built-in browser
+    document.addEventListener("WeixinJSBridgeReady", () => {
+      if (state.soundOn) startMusicBox(false);
+    }, false);
+
+    // iOS Safari & WeChat strictly allow <audio>.play() on touchend / click (not touchstart)
+    ["touchend", "click"].forEach((evt) => {
+      document.addEventListener(evt, (e) => {
+        if (e.target.closest("#btn-sound")) return;
+        if (state.soundOn && !audioStarted) {
+          unlockDefaultAudio();
+        }
+      }, { passive: true });
+    });
+
+    function updateSoundButtonUI() {
+      const icon = document.getElementById("sound-icon");
+      const label = document.getElementById("sound-label");
+      if (state.soundOn) {
+        icon.setAttribute("data-lucide", "music");
+        label.textContent = "音乐开";
+      } else {
+        icon.setAttribute("data-lucide", "volume-x");
+        label.textContent = "音乐关";
+      }
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    function toggleSound() {
+      state.soundOn = !state.soundOn;
+      updateSoundButtonUI();
+      if (state.soundOn) {
+        ensureAudioCtx();
+        startMusicBox(true);
+        showToast("已开启晚安音乐 🎵");
+      } else {
+        stopMusicBox();
+      }
+    }
+
+    // =========================================================================
+    // 4. Interactive Night Sky Canvas (Stars, Shooting Stars, Floating Wishes)
+    // =========================================================================
+    const canvas = document.getElementById("star-canvas");
+    const ctx2d = canvas.getContext("2d");
+    let width = 0, height = 0, dpr = 1;
+    let stars = [];
+    let shootingStars = [];
+    let ripples = [];
+    let floatingWishes = [];
+    let stardust = [];
+    let animFrameId = null;
+
+    function resizeCanvas() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
+      initStars();
+    }
+
+    function initStars() {
+      const count = Math.min(130, Math.floor((width * height) / 7500));
+      stars = Array.from({ length: Math.max(55, count) }, () => ({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        r: Math.random() * 1.6 + 0.4,
+        alpha: Math.random() * 0.7 + 0.2,
+        speed: Math.random() * 0.015 + 0.005,
+        phase: Math.random() * Math.PI * 2
+      }));
+    }
+
+    function spawnShootingStar(startX, startY) {
+      const x = startX !== undefined ? startX : Math.random() * width * 0.75 + width * 0.1;
+      const y = startY !== undefined ? startY : Math.random() * height * 0.32 + 24;
+      const angle = (Math.PI / 6) + Math.random() * 0.22;
+      const speed = 2.0 + Math.random() * 1.4;
+      shootingStars.push({
+        x, y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        alpha: 1
+      });
+    }
+
+    function spawnRipple(x, y) {
+      ripples.push({ x, y, r: 4, maxR: 54, alpha: 0.75 });
+      for (let i = 0; i < 6; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const sp = 0.6 + Math.random() * 1.6;
+        stardust.push({
+          x, y,
+          vx: Math.cos(a) * sp,
+          vy: Math.sin(a) * sp - 0.3,
+          r: Math.random() * 1.8 + 0.8,
+          alpha: 0.95
+        });
+      }
+    }
+
+    function spawnCelebrationDust() {
+      const cx = width / 2;
+      const cy = height * 0.52;
+      for (let i = 0; i < 36; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const sp = 1.2 + Math.random() * 3.2;
+        stardust.push({
+          x: cx + (Math.random() - 0.5) * 80,
+          y: cy + (Math.random() - 0.5) * 40,
+          vx: Math.cos(a) * sp,
+          vy: Math.sin(a) * sp - 1.2,
+          r: Math.random() * 2.4 + 1.0,
+          alpha: 1
+        });
+      }
+      spawnShootingStar(width * 0.2, height * 0.14);
+      setTimeout(() => spawnShootingStar(width * 0.55, height * 0.1), 260);
+    }
+
+    function launchFloatingWish(text) {
+      const x = Math.min(Math.max(width * 0.2 + Math.random() * width * 0.6, 80), width - 80);
+      floatingWishes.push({
+        text,
+        x,
+        y: height * 0.76,
+        vy: -0.65 - Math.random() * 0.35,
+        swayPhase: Math.random() * Math.PI * 2,
+        alpha: 1
+      });
+    }
+
+    function renderLoop(t) {
+      ctx2d.clearRect(0, 0, width, height);
+      const theme = getThemeForDate(getTargetDate());
+      const starColor = theme.colors.star || "#fde68a";
+
+      // Ambient twinkling stars
+      for (const s of stars) {
+        const twinkle = 0.45 + 0.55 * Math.sin(t * 0.0018 * (s.speed * 100) + s.phase);
+        ctx2d.beginPath();
+        ctx2d.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx2d.fillStyle = `rgba(255, 250, 230, ${(s.alpha * twinkle).toFixed(3)})`;
+        ctx2d.fill();
+      }
+
+      // Occasional automatic shooting star when lights are off
+      if (state.lightsOff && Math.random() < 0.0045 && shootingStars.length < 3) {
+        spawnShootingStar();
+      }
+
+      // Shooting stars (slow, dreamy glide)
+      for (let i = shootingStars.length - 1; i >= 0; i--) {
+        const st = shootingStars[i];
+        st.x += st.vx;
+        st.y += st.vy;
+        st.alpha -= 0.007;
+        if (st.alpha <= 0 || st.x > width + 140 || st.y > height + 140) {
+          shootingStars.splice(i, 1);
+          continue;
+        }
+        const tailX = st.x - st.vx * 22;
+        const tailY = st.y - st.vy * 22;
+        const grad = ctx2d.createLinearGradient(st.x, st.y, tailX, tailY);
+        grad.addColorStop(0, `rgba(255, 250, 230, ${st.alpha.toFixed(3)})`);
+        grad.addColorStop(0.35, `rgba(253, 230, 138, ${(st.alpha * 0.55).toFixed(3)})`);
+        grad.addColorStop(1, "rgba(255, 248, 220, 0)");
+        ctx2d.strokeStyle = grad;
+        ctx2d.lineWidth = 2.2;
+        ctx2d.lineCap = "round";
+        ctx2d.beginPath();
+        ctx2d.moveTo(st.x, st.y);
+        ctx2d.lineTo(tailX, tailY);
+        ctx2d.stroke();
+      }
+
+      // Touch ripples
+      for (let i = ripples.length - 1; i >= 0; i--) {
+        const rp = ripples[i];
+        rp.r += 1.4;
+        rp.alpha -= 0.022;
+        if (rp.alpha <= 0) {
+          ripples.splice(i, 1);
+          continue;
+        }
+        ctx2d.beginPath();
+        ctx2d.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+        ctx2d.strokeStyle = `rgba(253, 230, 138, ${rp.alpha.toFixed(3)})`;
+        ctx2d.lineWidth = 1.2;
+        ctx2d.stroke();
+      }
+
+      // Stardust particles
+      for (let i = stardust.length - 1; i >= 0; i--) {
+        const p = stardust[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.015;
+        p.alpha -= 0.016;
+        if (p.alpha <= 0) {
+          stardust.splice(i, 1);
+          continue;
+        }
+        ctx2d.beginPath();
+        ctx2d.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx2d.fillStyle = starColor;
+        ctx2d.globalAlpha = Math.max(0, p.alpha);
+        ctx2d.fill();
+        ctx2d.globalAlpha = 1;
+      }
+
+      // Floating wish lanterns
+      for (let i = floatingWishes.length - 1; i >= 0; i--) {
+        const fw = floatingWishes[i];
+        fw.y += fw.vy;
+        fw.x += Math.sin(t * 0.002 + fw.swayPhase) * 0.35;
+        if (fw.y < height * 0.25) fw.alpha -= 0.008;
+        if (fw.alpha <= 0 || fw.y < -30) {
+          floatingWishes.splice(i, 1);
+          continue;
+        }
+        ctx2d.save();
+        ctx2d.globalAlpha = Math.max(0, fw.alpha);
+        // Glowing star orb
+        ctx2d.beginPath();
+        ctx2d.arc(fw.x, fw.y, 4.5, 0, Math.PI * 2);
+        ctx2d.fillStyle = "#fde68a";
+        ctx2d.shadowColor = "#fcd34d";
+        ctx2d.shadowBlur = 14;
+        ctx2d.fill();
+        // Text pill
+        ctx2d.shadowBlur = 0;
+        ctx2d.font = '12px "PingFang SC", "Microsoft YaHei", sans-serif';
+        ctx2d.textAlign = "center";
+        ctx2d.fillStyle = "rgba(255, 251, 235, 0.92)";
+        ctx2d.fillText(`✦ ${fw.text}`, fw.x, fw.y - 11);
+        ctx2d.restore();
+      }
+
+      animFrameId = requestAnimationFrame(renderLoop);
+    }
+
+    // =========================================================================
+    // 5. Render UI for Current Date & State
+    // =========================================================================
+    function renderMoonSVG(type) {
+      if (type === "full") {
+        return `
+          <svg viewBox="0 0 80 80" class="w-20 h-20 drop-shadow-[0_0_18px_rgba(253,230,138,0.65)]">
+            <circle cx="40" cy="40" r="26" fill="url(#fullMoonG)" />
+            <circle cx="31" cy="34" r="5" fill="#eab308" opacity="0.18" />
+            <circle cx="48" cy="46" r="7" fill="#eab308" opacity="0.14" />
+            <defs>
+              <radialGradient id="fullMoonG" cx="35%" cy="35%">
+                <stop offset="0%" stop-color="#fffbeb" />
+                <stop offset="100%" stop-color="#fcd34d" />
+              </radialGradient>
+            </defs>
+          </svg>`;
+      }
+      if (type === "half") {
+        return `
+          <svg viewBox="0 0 80 80" class="w-20 h-20 drop-shadow-[0_0_16px_rgba(186,230,253,0.6)]">
+            <path d="M40 14 A26 26 0 1 0 40 66 A14 26 0 1 1 40 14 Z" fill="#fef3c7" />
+            <circle cx="58" cy="24" r="2.2" fill="#fde68a" />
+            <circle cx="64" cy="38" r="1.4" fill="#bae6fd" />
+          </svg>`;
+      }
+      return `
+        <svg viewBox="0 0 80 80" class="w-20 h-20 drop-shadow-[0_0_18px_rgba(253,230,138,0.65)]">
+          <path d="M48 15 A25 25 0 1 0 62 56 A20 20 0 1 1 48 15 Z" fill="#fde68a" />
+          <circle cx="56" cy="26" r="2" fill="#fffbeb" />
+          <circle cx="64" cy="34" r="1.3" fill="#fde68a" />
+        </svg>`;
+    }
+
+    function applyThemeAndRender() {
+      const targetDate = getTargetDate();
+      const dayNum = getDayNumber(targetDate);
+      const theme = getThemeForDate(targetDate);
+      const ds = formatDateStrings(targetDate);
+
+      // Update CSS variables for sky gradient
+      document.documentElement.style.setProperty("--bg-top", theme.colors.top);
+      document.documentElement.style.setProperty("--bg-mid", theme.colors.mid);
+      document.documentElement.style.setProperty("--bg-bot", theme.colors.bot);
+
+      // Header & lamp stage
+      document.getElementById("top-date-badge").textContent = `${ds.dot} · 第 ${dayNum} 夜`;
+      document.getElementById("lamp-date-sub").textContent = `${ds.enDay} · 晚安小台灯`;
+      document.getElementById("lamp-intro-text").textContent = theme.lampIntro;
+
+      // Night card content
+      document.getElementById("moon-visual").innerHTML = renderMoonSVG(theme.moonType);
+      document.getElementById("night-theme-pill").textContent = theme.themeTag;
+      document.getElementById("card-issue-label").textContent = `To 马老师 · No.${String(dayNum).padStart(3, "0")}`;
+      document.getElementById("card-full-date").textContent = ds.full;
+      document.getElementById("card-title").textContent = theme.title;
+
+      const msgEl = document.getElementById("card-message");
+      msgEl.innerHTML = theme.paragraphs.map((p) => `<p>${p}</p>`).join("");
+
+      document.getElementById("card-ps").textContent = theme.ps;
+      document.getElementById("ritual-prompt-label").textContent = theme.ritualPrompt;
+      document.getElementById("accepted-reply-text").textContent = theme.acceptedReply;
+
+      // Wish quick chips
+      const chipsWrap = document.getElementById("wish-chips");
+      chipsWrap.innerHTML = "";
+      theme.chips.forEach((chipText) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "px-2.5 py-1 rounded-full text-[11px] bg-white/8 hover:bg-amber-300/20 border border-white/12 hover:border-amber-200/40 text-slate-200 hover:text-amber-100 transition cursor-pointer";
+        btn.textContent = `+ ${chipText}`;
+        btn.addEventListener("click", () => {
+          submitWish(chipText);
+        });
+        chipsWrap.appendChild(btn);
+      });
+
+      // Stage visibility
+      const stageLamp = document.getElementById("stage-lamp");
+      const stageNight = document.getElementById("stage-night");
+      const lightToggleBtn = document.getElementById("btn-light-toggle");
+
+      if (state.lightsOff) {
+        document.body.classList.add("lights-off");
+        stageLamp.classList.add("hidden");
+        stageNight.classList.remove("hidden");
+        stageNight.classList.add("flex");
+        lightToggleBtn.classList.remove("hidden");
+        lightToggleBtn.classList.add("flex");
+      } else {
+        document.body.classList.remove("lights-off");
+        stageLamp.classList.remove("hidden");
+        stageNight.classList.add("hidden");
+        stageNight.classList.remove("flex");
+        lightToggleBtn.classList.add("hidden");
+        lightToggleBtn.classList.remove("flex");
+      }
+
+      // Accept state
+      const acceptArea = document.getElementById("accept-area");
+      const acceptedArea = document.getElementById("accepted-area");
+      if (state.accepted) {
+        acceptArea.classList.add("hidden");
+        acceptedArea.classList.remove("hidden");
+        acceptedArea.classList.add("flex");
+      } else {
+        acceptArea.classList.remove("hidden");
+        acceptedArea.classList.add("hidden");
+        acceptedArea.classList.remove("flex");
+      }
+
+      // Wish counter
+      document.getElementById("wish-counter").textContent = `已点亮 ${state.wishesLaunched} 颗心愿星`;
+
+      // Preview bar state
+      const previewBar = document.getElementById("preview-bar");
+      previewBar.style.display = state.previewVisible ? "block" : "none";
+      document.querySelectorAll(".day-btn").forEach((btn) => {
+        const offset = Number(btn.getAttribute("data-day-offset"));
+        if (offset === state.dayOffset) {
+          btn.className = "day-btn px-2.5 py-1 rounded-lg text-[11px] font-medium bg-amber-300 text-slate-950 transition cursor-pointer";
+        } else {
+          btn.className = "day-btn px-2.5 py-1 rounded-lg text-[11px] font-medium text-slate-300 bg-white/5 hover:bg-white/15 transition cursor-pointer";
+        }
+      });
+
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    // =========================================================================
+    // 6. Interactions & Event Listeners
+    // =========================================================================
+    let toastTimer = null;
+    function showToast(message) {
+      const toast = document.getElementById("toast");
+      document.getElementById("toast-text").textContent = message;
+      toast.classList.add("show");
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove("show");
+      }, 2400);
+    }
+
+    function turnOffLights() {
+      if (state.lightsOff) return;
+      ensureAudioCtx();
+      playLampClick();
+      state.lightsOff = true;
+      if (!state.soundOn) {
+        state.soundOn = true;
+      }
+      updateSoundButtonUI();
+      applyThemeAndRender();
+      // Start audio directly inside user gesture so iOS/WeChat allows HTML5 <audio> playback
+      startMusicBox(true);
+      setTimeout(() => spawnShootingStar(width * 0.25, height * 0.16), 350);
+    }
+
+    function turnOnLights() {
+      playLampClick();
+      state.lightsOff = false;
+      applyThemeAndRender();
+    }
+
+    function submitWish(text) {
+      const clean = text.trim();
+      if (!clean) return;
+      state.wishesLaunched += 1;
+      if (!state.wishes.includes(clean)) {
+        state.wishes.push(clean);
+      }
+      launchFloatingWish(clean);
+      const theme = getThemeForDate(getTargetDate());
+      playChime(theme.notes[state.wishesLaunched % theme.notes.length], 0.05, 1.5);
+      document.getElementById("wish-counter").textContent = `已点亮 ${state.wishesLaunched} 颗心愿星`;
+      showToast(`「${clean}」已放进今晚的星空 ✨`);
+      if (WISH_WEBHOOK_URL && WISH_WEBHOOK_URL.startsWith("https://")) {
+        try {
+          fetch(WISH_WEBHOOK_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              from: "马老师",
+              date: formatDateStrings(getTargetDate()).dot,
+              wish: clean
+            })
+          }).catch(() => {});
+        } catch (e) {}
+      }
+    }
+
+    // Pull cord drag + click interaction
+    const pullCord = document.getElementById("pull-cord");
+    const cordLine = document.getElementById("cord-line");
+    let dragStartY = null;
+    let dragged = false;
+
+    pullCord.addEventListener("pointerdown", (e) => {
+      dragStartY = e.clientY;
+      dragged = false;
+      pullCord.classList.remove("swinging");
+      pullCord.setPointerCapture(e.pointerId);
+    });
+
+    pullCord.addEventListener("pointermove", (e) => {
+      if (dragStartY === null) return;
+      const dy = Math.max(0, Math.min(72, e.clientY - dragStartY));
+      if (dy > 6) dragged = true;
+      cordLine.style.height = `${80 + dy}px`;
+      if (dy >= 46) {
+        dragStartY = null;
+        cordLine.style.height = "80px";
+        turnOffLights();
+      }
+    });
+
+    function releaseCord() {
+      if (dragStartY === null) return;
+      dragStartY = null;
+      cordLine.style.height = "80px";
+      pullCord.classList.add("swinging");
+    }
+
+    pullCord.addEventListener("pointerup", () => {
+      const wasDragging = dragged;
+      releaseCord();
+      if (!wasDragging) {
+        // Simple tap also pulls the cord nicely
+        cordLine.style.height = "116px";
+        setTimeout(() => {
+          cordLine.style.height = "80px";
+          turnOffLights();
+        }, 160);
+      }
+    });
+    pullCord.addEventListener("pointercancel", releaseCord);
+    pullCord.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        turnOffLights();
+      }
+    });
+
+    document.getElementById("btn-pull-fallback").addEventListener("click", turnOffLights);
+    document.getElementById("btn-light-toggle").addEventListener("click", turnOnLights);
+    document.getElementById("btn-sound").addEventListener("click", toggleSound);
+
+    // Wish form
+    document.getElementById("wish-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const input = document.getElementById("wish-input");
+      if (!input.value.trim()) {
+        showToast("先写一句睡前小愿望吧 ✨");
+        return;
+      }
+      submitWish(input.value);
+      input.value = "";
+    });
+
+    // Accept goodnight button
+    document.getElementById("btn-accept").addEventListener("click", () => {
+      state.accepted = true;
+      applyThemeAndRender();
+      spawnCelebrationDust();
+      const theme = getThemeForDate(getTargetDate());
+      playChime(theme.notes[0], 0.055, 1.6);
+      setTimeout(() => playChime(theme.notes[1], 0.05, 1.8), 160);
+      setTimeout(() => playChime(theme.notes[3], 0.055, 2.2), 320);
+      showToast("今晚的晚安已签收 🌙");
+    });
+
+    // Copy reply button (automatically includes any wishes she launched!)
+    document.getElementById("btn-copy-reply").addEventListener("click", () => {
+      const theme = getThemeForDate(getTargetDate());
+      const wishSuffix = state.wishes.length > 0
+        ? `（今晚的小心愿：${state.wishes.slice(-3).join("、")}）`
+        : "";
+      const text = `${theme.copyText}${wishSuffix}`;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text)
+          .then(() => showToast("已复制，快去微信发给他吧 💬"))
+          .catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    });
+
+    function fallbackCopy(text) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+        showToast("已复制，快去微信发给他吧 💬");
+      } catch (e) {
+        showToast("复制失败，可以手动发一句晚安呀");
+      }
+      document.body.removeChild(ta);
+    }
+
+    // Background sky tap spawns stars & shooting stars
+    document.addEventListener("click", (e) => {
+      if (e.target.closest("button, input, form, #pull-cord, footer, header")) return;
+      spawnRipple(e.clientX, e.clientY);
+      if (state.lightsOff) {
+        spawnShootingStar(e.clientX, e.clientY);
+        const theme = getThemeForDate(getTargetDate());
+        const note = theme.notes[Math.floor(Math.random() * theme.notes.length)];
+        playChime(note, 0.032, 1.2);
+      }
+    });
+
+    // Preview day switcher
+    document.querySelectorAll(".day-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.dayOffset = Number(btn.getAttribute("data-day-offset"));
+        state.accepted = false;
+        applyThemeAndRender();
+        if (state.soundOn) startMusicBox();
+      });
+    });
+
+    document.getElementById("btn-random-day").addEventListener("click", () => {
+      state.dayOffset = (state.dayOffset + 1) % DAILY_THEMES.length;
+      state.accepted = false;
+      applyThemeAndRender();
+      if (state.soundOn) startMusicBox();
+    });
+
+    document.getElementById("btn-hide-preview").addEventListener("click", () => {
+      state.previewVisible = false;
+      applyThemeAndRender();
+      showToast("已进入纯净模式（发给她时就是这样）");
+    });
+
+    // =========================================================================
+    // 7. Init
+    // =========================================================================
+    window.addEventListener("resize", resizeCanvas);
+    window.addEventListener("load", () => {
+      resizeCanvas();
+      updateSoundButtonUI();
+      applyThemeAndRender();
+      if (state.soundOn) startMusicBox(false);
+      if (animFrameId) cancelAnimationFrame(animFrameId);
+      animFrameId = requestAnimationFrame(renderLoop);
+    });
+  </script>
+</body>
+</html>
